@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>알바 기록 앱 - 최종 시안</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #F5EFE0; padding: 40px 20px 80px; font-family: 'Gowun Dodum', sans-serif; }
+
+  h1.page-title { text-align: center; font-family: 'Gowun Batang', serif; color: #1B2B6B; font-size: 36px; margin-bottom: 10px; font-weight: 700; }
+  .page-subtitle { text-align: center; color: #1B2B6B; margin-bottom: 12px; opacity: 0.7; }
+
+  .tip-banner {
+    background: #F5D547; border: 2px solid #1B2B6B; border-radius: 16px;
+    padding: 12px 20px; max-width: 700px; margin: 0 auto 30px;
+    text-align: center; color: #1B2B6B; font-size: 13px; line-height: 1.6;
+  }
+  .tip-banner strong { font-family: 'Gowun Batang', serif; display: block; margin-bottom: 4px; }
+
+  .container { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; max-width: 2000px; margin: 0 auto; }
+
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; }
+
+  .phone {
+    width: 300px; height: 630px; background: #FAF4E4;
+    border-radius: 38px; box-shadow: 0 15px 50px rgba(27,43,107,0.15);
+    overflow: hidden; position: relative; border: 7px solid #1B2B6B;
+  }
+
+  .screen-label { margin-top: 14px; font-family: 'Gowun Batang', serif; font-size: 15px; color: #1B2B6B; font-weight: 700; text-align: center; }
+  .screen-desc { font-size: 11px; color: #1B2B6B; opacity: 0.6; margin-top: 4px; text-align: center; max-width: 260px; }
+
+  .status-bar { height: 28px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-size: 11px; font-weight: 700; color: #1B2B6B; position: relative; z-index: 20; }
+
+  /* ===== 벽돌 패턴 ===== */
+  .brick-cluster { position: absolute; display: grid; grid-template-columns: repeat(2, 22px); gap: 2px; z-index: 1; opacity: 0.6; }
+  .brick { width: 22px; height: 10px; border-radius: 2px; }
+  .brick-cluster.pink .brick { background: #F4D5DA; }
+  .brick-cluster.pink .brick:nth-child(odd) { background: #F8E4E8; }
+  .brick-cluster.blue .brick { background: #D6DFF0; }
+  .brick-cluster.blue .brick:nth-child(odd) { background: #E5EBF6; }
+  .brick-cluster.yellow .brick { background: #F8E8B8; }
+  .brick-cluster.yellow .brick:nth-child(odd) { background: #FCF1D0; }
+  .brick-cluster.green .brick { background: #D2E8DC; }
+  .brick-cluster.green .brick:nth-child(odd) { background: #E2F0E8; }
+  .brick-cluster .brick:nth-child(3), .brick-cluster .brick:nth-child(4) { transform: translateX(8px); }
+  .brick-cluster.size-2 { grid-template-rows: repeat(2, 10px); }
+  .brick-cluster.size-3 { grid-template-rows: repeat(3, 10px); }
+
+  /* ===== 공통 ===== */
+  .back-btn { width: 32px; height: 32px; border-radius: 50%; background: white; display: flex; align-items: center; justify-content: center; color: #1B2B6B; font-size: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer; }
+  .fab { position: absolute; bottom: 22px; right: 22px; width: 52px; height: 52px; border-radius: 50%; background: #1B2B6B; color: #F5EFE0; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 6px 20px rgba(27,43,107,0.4); cursor: pointer; z-index: 15; border: 3px solid #F5EFE0; }
+  .search-box { background: white; border: 2px solid #1B2B6B; border-radius: 25px; padding: 9px 14px; display: flex; align-items: center; gap: 8px; }
+  .search-box input { border: none; background: transparent; flex: 1; font-size: 12px; outline: none; font-family: inherit; color: #1B2B6B; }
+  .search-box input::placeholder { color: #1B2B6B; opacity: 0.5; }
+
+  /* ===== 다꾸 모드 ===== */
+  .edit-mode-btn { position: absolute; top: 36px; right: 14px; z-index: 50; background: #1B2B6B; color: #F5EFE0; border: none; padding: 5px 12px; border-radius: 14px; font-family: 'Gowun Batang', serif; font-weight: 700; font-size: 11px; cursor: pointer; }
+  .edit-mode-btn.active { background: #F4B5C0; color: #1B2B6B; }
+
+  .canvas-area { position: absolute; top: 28px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  .canvas-content { position: absolute; inset: 0; padding: 5px 20px 20px; overflow-y: auto; z-index: 5; }
+
+  .sticker { position: absolute; z-index: 10; cursor: grab; user-select: none; touch-action: none; }
+  .sticker:active { cursor: grabbing; }
+  .sticker.selected { outline: 2px dashed #1B2B6B; outline-offset: 4px; border-radius: 6px; }
+  .sticker.selected .delete-handle { display: flex; }
+  .delete-handle { display: none; position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; background: #1B2B6B; color: white; border-radius: 50%; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; z-index: 11; border: 2px solid white; }
+
+  .sticker.window-illust { width: 56px; height: 76px; background: linear-gradient(145deg, #F4D5DA, #F8E4E8); border: 2px solid #C99BA5; border-radius: 8px 8px 4px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+  .sticker.window-illust::before { content: ''; position: absolute; top: 10px; bottom: 10px; left: 8px; right: 8px; border: 1.5px solid #A87783; border-radius: 4px; opacity: 0.4; }
+  .sticker.window-illust::after { content: ''; position: absolute; top: 10px; bottom: 10px; left: 50%; width: 1.5px; background: #A87783; opacity: 0.4; }
+  .sticker.window-illust .label { font-size: 8px; font-weight: 700; color: #A87783; font-family: 'Gowun Batang', serif; background: rgba(248,228,232,0.9); padding: 1px 3px; border-radius: 2px; position: relative; z-index: 2; }
+
+  .sticker.animal-illust { width: 52px; height: 52px; background: linear-gradient(145deg, #D2E8DC, #E2F0E8); border: 2px solid #5BB5A2; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+  .sticker.animal-illust .icon { font-size: 16px; }
+  .sticker.animal-illust .label { font-size: 7px; font-weight: 700; color: #3E8A7A; font-family: 'Gowun Batang', serif; }
+
+  .sticker.brick-sticker { display: grid; grid-template-columns: repeat(2, 22px); gap: 2px; opacity: 0.75; }
+  .sticker.brick-sticker .brick { width: 22px; height: 10px; border-radius: 2px; }
+  .sticker.brick-sticker.pink .brick { background: #F4D5DA; }
+  .sticker.brick-sticker.pink .brick:nth-child(odd) { background: #F8E4E8; }
+  .sticker.brick-sticker.blue .brick { background: #D6DFF0; }
+  .sticker.brick-sticker.blue .brick:nth-child(odd) { background: #E5EBF6; }
+  .sticker.brick-sticker.yellow .brick { background: #F8E8B8; }
+  .sticker.brick-sticker.yellow .brick:nth-child(odd) { background: #FCF1D0; }
+  .sticker.brick-sticker.green .brick { background: #D2E8DC; }
+  .sticker.brick-sticker.green .brick:nth-child(odd) { background: #E2F0E8; }
+  .sticker.brick-sticker .brick:nth-child(3), .sticker.brick-sticker .brick:nth-child(4) { transform: translateX(8px); }
+
+  /* 팔레트 */
+  .sticker-palette { position: absolute; bottom: -220px; left: 0; right: 0; background: white; border-top: 3px solid #1B2B6B; border-radius: 24px 24px 0 0; padding: 14px 18px; transition: bottom 0.3s ease; z-index: 30; box-shadow: 0 -8px 20px rgba(0,0,0,0.1); }
+  .sticker-palette.open { bottom: 0; }
+  .palette-handle { width: 36px; height: 4px; background: #1B2B6B; border-radius: 4px; margin: 0 auto 10px; opacity: 0.3; }
+  .palette-title { font-family: 'Gowun Batang', serif; font-size: 13px; color: #1B2B6B; font-weight: 700; margin-bottom: 10px; text-align: center; }
+  .palette-items { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .palette-item { flex-shrink: 0; width: 54px; height: 54px; background: #F5EFE0; border: 2px solid #1B2B6B; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+  .palette-item .add-icon { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; background: #1B2B6B; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; border: 2px solid white; }
+  .palette-item .preview { transform: scale(0.55); }
+
+  /* 안내 */
+  .edit-hint { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: #1B2B6B; color: #F5EFE0; padding: 7px 14px; border-radius: 14px; font-size: 10px; z-index: 40; white-space: nowrap; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .edit-hint.show { opacity: 1; }
+
+  /* ====== 1. 홈 ====== */
+  .home-title { font-family: 'Gowun Batang', serif; font-size: 28px; color: #1B2B6B; font-weight: 700; line-height: 1.2; margin-bottom: 4px; margin-top: 28px; position: relative; z-index: 5; }
+  .home-subtitle { font-size: 11px; color: #1B2B6B; opacity: 0.65; margin-bottom: 16px; position: relative; z-index: 5; }
+  .section-label { font-family: 'Gowun Batang', serif; font-size: 13px; color: #1B2B6B; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; position: relative; z-index: 5; }
+  .alba-list { display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 5; }
+  .alba-card { border-radius: 18px; padding: 12px; color: #F5EFE0; display: flex; align-items: center; gap: 10px; cursor: pointer; background: #1B2B6B; }
+  .alba-card:nth-child(2) { background: #F4B5C0; color: #1B2B6B; }
+  .alba-card:nth-child(3) { background: #F5D547; color: #1B2B6B; }
+  .alba-card:nth-child(4) { background: #5BB5A2; color: #1B2B6B; }
+  .alba-thumb { width: 44px; height: 44px; border-radius: 10px; background: rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; text-align: center; font-family: 'Gowun Batang', serif; font-weight: 700; }
+  .alba-name { font-family: 'Gowun Batang', serif; font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .alba-meta { font-size: 10px; opacity: 0.85; }
+  .alba-info { flex: 1; }
+  .home-search { margin-bottom: 18px; position: relative; z-index: 5; }
+
+  /* ====== 2. 알바 상세 ====== */
+  .alba-detail-cover { width: 100%; height: 210px; position: relative; overflow: hidden; }
+  .cover-photo-placeholder { width: 100%; height: 100%; background: linear-gradient(135deg, #F4D5DA, #FFE5A0); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; color: #1B2B6B; }
+  .cover-header-overlay { position: absolute; top: 12px; left: 0; right: 0; padding: 0 16px; display: flex; justify-content: space-between; z-index: 5; }
+  .cover-info-overlay { position: absolute; bottom: 14px; left: 16px; right: 16px; color: #1B2B6B; z-index: 5; }
+  .cover-info-overlay .alba-detail-name { font-family: 'Gowun Batang', serif; font-size: 24px; font-weight: 700; margin-bottom: 2px; text-shadow: 0 1px 3px rgba(255,255,255,0.5); }
+  .cover-info-overlay .alba-detail-meta { font-size: 11px; opacity: 0.9; }
+  .alba-detail-content { padding: 14px 18px; height: calc(100% - 28px - 210px); overflow-y: auto; position: relative; }
+  .detail-search { background: white; border: 2px solid #1B2B6B; border-radius: 20px; padding: 7px 12px; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; position: relative; z-index: 5; }
+  .detail-search input { border: none; background: transparent; flex: 1; font-size: 12px; outline: none; font-family: inherit; color: #1B2B6B; }
+  .filter-tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; position: relative; z-index: 5; }
+  .filter-tab { padding: 5px 12px; border-radius: 14px; background: white; border: 1.5px solid #1B2B6B; font-size: 11px; white-space: nowrap; cursor: pointer; color: #1B2B6B; font-family: inherit; }
+  .filter-tab.active { background: #1B2B6B; color: #F5EFE0; }
+  .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: relative; z-index: 5; }
+  .photo-item { aspect-ratio: 1; border-radius: 14px; cursor: pointer; position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 8px; font-family: 'Gowun Batang', serif; font-weight: 700; color: #1B2B6B; font-size: 12px; }
+  .photo-item::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgba(255,255,255,0.75)); z-index: 1; }
+  .photo-item span { position: relative; z-index: 2; }
+  .photo-item:nth-child(1) { background: linear-gradient(135deg, #FFE5A0, #F4B5C0); }
+  .photo-item:nth-child(2) { background: linear-gradient(135deg, #C9E4DE, #A8D8C7); }
+  .photo-item:nth-child(3) { background: linear-gradient(135deg, #F4B5C0, #E89AAA); }
+  .photo-item:nth-child(4) { background: linear-gradient(135deg, #F5D547, #FFE5A0); }
+
+  /* ====== 3. 사진 상세 ====== */
+  .photo-detail-img { width: 100%; height: 270px; background: linear-gradient(135deg, #FFE5A0, #F4B5C0); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; position: relative; color: #1B2B6B; }
+  .photo-detail-img .back-btn { position: absolute; top: 14px; left: 14px; }
+  .menu-btn-overlay { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; background: white; display: flex; align-items: center; justify-content: center; color: #1B2B6B; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .photo-detail-content { padding: 16px 20px; height: calc(100% - 28px - 270px); overflow-y: auto; position: relative; }
+  .photo-title { font-family: 'Gowun Batang', serif; font-size: 20px; color: #1B2B6B; font-weight: 700; margin-bottom: 8px; position: relative; z-index: 5; }
+  .photo-meta { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; position: relative; z-index: 5; }
+  .tag { padding: 4px 10px; background: #F5D547; border-radius: 10px; font-size: 11px; color: #1B2B6B; font-weight: 700; }
+  .tag.pink { background: #F4B5C0; }
+  .tag.white { background: white; border: 1.5px solid #1B2B6B; }
+  .photo-memo { background: white; border: 2px solid #1B2B6B; border-radius: 14px; padding: 12px; font-size: 12px; line-height: 1.7; color: #1B2B6B; position: relative; z-index: 5; }
+  .photo-memo-title { font-family: 'Gowun Batang', serif; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+
+  /* ====== 4. 새 기록 추가 ====== */
+  .add-content { padding: 4px 20px 80px; height: calc(100% - 28px); overflow-y: auto; position: relative; }
+  .header-bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 0; position: relative; z-index: 5; }
+  .add-title { font-family: 'Gowun Batang', serif; font-size: 22px; color: #1B2B6B; font-weight: 700; margin: 4px 0 16px; position: relative; z-index: 5; }
+  .photo-upload { width: 100%; height: 140px; background: white; border: 2.5px dashed #1B2B6B; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin-bottom: 16px; cursor: pointer; color: #1B2B6B; position: relative; z-index: 5; }
+  .photo-upload-icon { font-size: 28px; }
+  .photo-upload-text { font-family: 'Gowun Batang', serif; font-weight: 700; font-size: 13px; }
+  .photo-upload-sub { font-size: 10px; opacity: 0.6; }
+  .field-label { font-family: 'Gowun Batang', serif; font-size: 12px; color: #1B2B6B; font-weight: 700; margin-bottom: 5px; display: block; position: relative; z-index: 5; }
+  .field-input, .field-textarea { width: 100%; background: white; border: 2px solid #1B2B6B; border-radius: 12px; padding: 9px 12px; font-size: 12px; margin-bottom: 12px; font-family: inherit; color: #1B2B6B; outline: none; position: relative; z-index: 5; }
+  .field-textarea { height: 70px; resize: none; }
+  .category-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; position: relative; z-index: 5; }
+  .cat-tag { padding: 5px 12px; border-radius: 14px; background: white; border: 1.5px solid #1B2B6B; font-size: 11px; color: #1B2B6B; cursor: pointer; }
+  .cat-tag.active { background: #F4B5C0; }
+  .save-btn { position: absolute; bottom: 16px; left: 20px; right: 20px; background: #1B2B6B; color: #F5EFE0; border: none; padding: 13px; border-radius: 22px; font-family: 'Gowun Batang', serif; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 0 #0F1A4A; z-index: 15; }
+
+  /* ====== 5. 새 알바 추가 ====== */
+  .cover-upload { width: 100%; height: 160px; background: linear-gradient(135deg, #F4B5C0, #FFE5A0); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin-bottom: 16px; cursor: pointer; color: #1B2B6B; position: relative; overflow: hidden; z-index: 5; }
+  .cover-upload-icon { width: 46px; height: 46px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
+  .color-picker { display: flex; gap: 8px; margin-bottom: 12px; position: relative; z-index: 5; }
+  .color-dot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 3px solid white; }
+  .color-dot.selected { box-shadow: 0 0 0 2px #1B2B6B; }
+  .color-dot:nth-child(1) { background: #1B2B6B; }
+  .color-dot:nth-child(2) { background: #F4B5C0; }
+  .color-dot:nth-child(3) { background: #F5D547; }
+  .color-dot:nth-child(4) { background: #5BB5A2; }
+  .color-dot:nth-child(5) { background: #E89A6E; }
+</style>
+</head>
+<body>
+
+<h1 class="page-title">알바 기록 앱 — 최종 시안</h1>
+<p class="page-subtitle">v3 (5개 화면) + v4 (다꾸 모드) 합본</p>
+
+<div class="tip-banner">
+  <strong>✨ 다꾸 모드 사용법 (1번, 2번 화면)</strong>
+  ① <b>✏️ 꾸미기</b> 버튼 클릭 → ② 하단 팔레트에서 <b>스티커 탭</b>해서 추가 → ③ <b>드래그</b>로 위치 이동 → ④ 스티커 탭하면 <b>×</b> 삭제
+</div>
+
+<div class="container">
+
+  <!-- ========== 1. 홈 (다꾸 모드 O) ========== -->
+  <div class="phone-wrap">
+    <div class="phone" id="phone1">
+      <div class="status-bar"><span>9:41</span><span>📶 100%</span></div>
+
+      <button class="edit-mode-btn" onclick="toggleEdit('phone1','palette1','hint1')">✏️ 꾸미기</button>
+      <div class="edit-hint" id="hint1">드래그로 스티커를 옮겨보세요!</div>
+
+      <div class="canvas-area" id="canvas1">
+        <div class="canvas-content">
+          <div class="home-title">내 알바<br>기록장</div>
+          <div class="home-subtitle">오늘도 차곡차곡 모아봐요</div>
+          <div class="home-search">
+            <div class="search-box"><span>🔍</span><input type="text" placeholder="알바 검색..."></div>
+          </div>
+          <div class="section-label"><span>전체 알바</span><span style="opacity:.6;font-weight:400;font-size:11px;">4개</span></div>
+          <div class="alba-list">
+            <div class="alba-card"><div class="alba-thumb">사진</div><div class="alba-info"><div class="alba-name">스타벅스</div><div class="alba-meta">기록 23개 · 2024.03~</div></div><span>›</span></div>
+            <div class="alba-card"><div class="alba-thumb">사진</div><div class="alba-info"><div class="alba-name">맥도날드</div><div class="alba-meta">기록 15개 · 2023.09~</div></div><span>›</span></div>
+            <div class="alba-card"><div class="alba-thumb">사진</div><div class="alba-info"><div class="alba-name">편의점</div><div class="alba-meta">기록 8개 · 2023.06~</div></div><span>›</span></div>
+            <div class="alba-card"><div class="alba-thumb">사진</div><div class="alba-info"><div class="alba-name">과외</div><div class="alba-meta">기록 5개 · 2024.01~</div></div><span>›</span></div>
+          </div>
+        </div>
+        <!-- 기본 스티커들 -->
+        <div class="sticker window-illust draggable" style="top:22px;left:220px;"><span class="label">창문</span><div class="delete-handle" onclick="delSticker(event,this)">×</div></div>
+        <div class="sticker animal-illust draggable" style="top:390px;left:18px;"><div class="icon">🐾</div><div class="label">동물</div><div class="delete-handle" onclick="delSticker(event,this)">×</div></div>
+        <div class="sticker brick-sticker pink draggable" style="top:120px;left:235px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="delete-handle" onclick="delSticker(event,this)">×</div></div>
+        <div class="sticker brick-sticker yellow draggable" style="top:520px;left:220px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="delete-handle" onclick="delSticker(event,this)">×</div></div>
+        <div class="sticker brick-sticker blue draggable" style="top:300px;left:230px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="delete-handle" onclick="delSticker(event,this)">×</div></div>
+      </div>
+
+      <div class="sticker-palette" id="palette1">
+        <div class="palette-handle"></div>
+        <div class="palette-title">🎨 스티커 추가하기</div>
+        <div class="palette-items">
+          <div class="palette-item" onclick="addSticker('canvas1','window')"><div class="add-icon">+</div><div class="sticker window-illust preview" style="position:static;cursor:pointer;"><span class="label">창문</span></div></div>
+          <div class="palette-item" onclick="addSticker('canvas1','animal')"><div class="add-icon">+</div><div class="sticker animal-illust preview" style="position:static;cursor:pointer;"><div class="icon">🐾</div></div></div>
+          <div class="palette-item" onclick="addSticker('canvas1','brick-pink')"><div class="add-icon">+</div><div class="sticker brick-sticker pink preview" style="position:static;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div></div>
+          <div class="palette-item" onclick="addSticker('canvas1','brick-yellow')"><div class="add-icon">+</div><div class="sticker brick-sticker yellow preview" style="position:static;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div></div>
+          <div class="palette-item" onclick="addSticker('canvas1','brick-blue')"><div class="add-icon">+</div><div class="sticker brick-sticker blue preview" style="position:static;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div></div>
+          <div class="palette-item" onclick="addSticker('canvas1','brick-green')"><div class="add-icon">+</div><div class="sticker brick-sticker green preview" style="position:static;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div></div>
+        </div>
+      </div>
+      <div class="fab">+</div>
+    </div>
+    <div class="screen-label">1. 홈</div>
+    <div class="screen-desc">✏️ 꾸미기 버튼 눌러보세요! 스티커 드래그 가능</div>
+  </div>
+
+  <!-- ========== 2. 알바 상세 (다꾸 모드 O) ========== -->
+  <div class="phone-wrap">
+    <div class="phone" id="phone2">
+      <div class="status-bar" style="position:absolute;top:0;left:0;right:0;z-index:25;background:transparent;"><span>9:41</span><span>📶 100%</span></div>
+
+      <div class="alba-detail-cover">
+        <div class="cover-photo-placeholder">
+          <div style="font-size:36px;opacity:0.35;">📷</div>
+          <div style="font-family:'Gowun Batang',serif;font-weight:700;font-size:12px;opacity:0.55;">알바 대표 사진</div>
+          <div style="font-size:10px;opacity:0.45;">탭하여 변경</div>
+        </div>
+        <div class="cover-header-overlay">
+          <div class="back-btn">←</div>
+          <div class="back-btn" style="font-size:16px;">⋯</div>
+        </div>
+        <div class="cover-info-overlay">
+          <div class="alba-detail-name">스타벅스</div>
+          <div class="alba-detail-meta">2024.03 ~ 현재 · 기록 23개</div>
+        </div>
+      </div>
+
+      <button class="edit-mode-btn" style="top:222px;" onclick="toggleEdit('phone2','palette2','hint2')">✏️ 꾸미기</button>
+      <div class="edit-hint" id="hint2" style="top:260px;">드래그로 스티커를 옮겨보세요!</div>
+
+      <div class="canvas-area" id="canvas2" style="top:238px;">
+        <div class="canvas-content" style="padding-top:0;">
+          <div class="detail-search"><span style="font-size:13px;">🔍</span><input type="text" placeholder="딸기라떼 만드는 법..."></div>
+          <div class="filter-tabs">
+            <div class="filter-tab active">전체</div>
+            <div class="filter-tab">음료</div>
+            <div class="filter-tab">청소</div>
+            <div class="filter-tab">규칙</div>
+          </div>
+          <div class="photo-grid">
+            <div class="photo-item"><span>딸기라떼</span></div>
+            <div class="photo-item"><span>마감청소</span></div>
+            <div class="photo-item"><span>아이스라떼</span></div>
+            <div class="photo-item"><span>POS 사용법</span></div>
+          </div>
+        </div>
+        <!-- 기본 스티커 -->
+        <div class="sticker window-illust draggable" style="top:10px;left:220px;"><span class="label">창문</span><div class="delete-handle" onclick="delSticker(event,this)">×</div></div>
+        <div class="sticker brick-sticker green draggable" style="top:200px;left:222px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="delete-handle" onclick="delSticker(event,this)">×</div></div>
+        <div class="sticker animal-illust draggable" style="top:280px;left:14px;"><div class="icon">🐾</div><div class="label">동물</div><div class="delete-handle" onclick="delSticker(event,this)">×</div></div>
+      </div>
+
+      <div class="sticker-palette" id="palette2">
+        <div class="palette-handle"></div>
+        <div class="palette-title">🎨 스티커 추가하기</div>
+        <div class="palette-items">
+          <div class="palette-item" onclick="addSticker('canvas2','window')"><div class="add-icon">+</div><div class="sticker window-illust preview" style="position:static;cursor:pointer;"><span class="label">창문</span></div></div>
+          <div class="palette-item" onclick="addSticker('canvas2','animal')"><div class="add-icon">+</div><div class="sticker animal-illust preview" style="position:static;cursor:pointer;"><div class="icon">🐾</div></div></div>
+          <div class="palette-item" onclick="addSticker('canvas2','brick-pink')"><div class="add-icon">+</div><div class="sticker brick-sticker pink preview" style="position:static;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div></div>
+          <div class="palette-item" onclick="addSticker('canvas2','brick-yellow')"><div class="add-icon">+</div><div class="sticker brick-sticker yellow preview" style="position:static;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div></div>
+          <div class="palette-item" onclick="addSticker('canvas2','brick-blue')"><div class="add-icon">+</div><div class="sticker brick-sticker blue preview" style="position:static;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div></div>
+          <div class="palette-item" onclick="addSticker('canvas2','brick-green')"><div class="add-icon">+</div><div class="sticker brick-sticker green preview" style="position:static;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div></div>
+        </div>
+      </div>
+      <div class="fab">+</div>
+    </div>
+    <div class="screen-label">2. 알바 상세 ⭐</div>
+    <div class="screen-desc">대표사진 + 검색 + 그리드 + 다꾸 모드</div>
+  </div>
+
+  <!-- ========== 3. 사진 상세 ========== -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span>📶 100%</span></div>
+      <div class="photo-detail-img">
+        <div style="font-size:36px;opacity:0.35;">📷</div>
+        <div style="font-family:'Gowun Batang',serif;font-weight:700;font-size:12px;opacity:0.55;">업무 사진</div>
+        <div class="back-btn">←</div>
+        <div class="menu-btn-overlay">⋯</div>
+      </div>
+      <div class="photo-detail-content">
+        <div class="brick-cluster pink size-2" style="top:20px;right:-8px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+        <div class="brick-cluster yellow size-2" style="bottom:20px;left:-8px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+        <div class="photo-title">딸기라떼 만드는 법</div>
+        <div class="photo-meta"><span class="tag pink">음료</span><span class="tag white">2024.05.10</span></div>
+        <div class="photo-memo">
+          <div class="photo-memo-title">📝 업무 기록</div>
+          1. 딸기 시럽 2펌프<br>
+          2. 우유 240ml + 얼음<br>
+          3. 생딸기 토핑 4-5개<br>
+          4. 휘핑크림 + 시럽 드리즐<br><br>
+          ⚠️ 시즌 메뉴, 재료 부족시 매니저님께!
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">3. 사진 상세</div>
+    <div class="screen-desc">큰 사진 + 업무 메모</div>
+  </div>
+
+  <!-- ========== 4. 새 기록 추가 ========== -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="brick-cluster pink size-2" style="top:70px;right:-8px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="brick-cluster yellow size-2" style="top:270px;left:-8px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="brick-cluster blue size-3" style="top:410px;right:-5px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="brick-cluster green size-2" style="bottom:80px;right:18px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="status-bar"><span>9:41</span><span>📶 100%</span></div>
+      <div class="add-content">
+        <div class="header-bar"><div class="back-btn">←</div></div>
+        <div class="add-title">새 기록 작성</div>
+        <div class="photo-upload">
+          <div class="photo-upload-icon">📷</div>
+          <div class="photo-upload-text">사진 추가</div>
+          <div class="photo-upload-sub">탭하여 촬영 또는 갤러리</div>
+        </div>
+        <label class="field-label">제목</label>
+        <input class="field-input" type="text" placeholder="예) 딸기라떼 만드는 법">
+        <label class="field-label">카테고리</label>
+        <div class="category-tags">
+          <div class="cat-tag active">음료</div>
+          <div class="cat-tag">청소</div>
+          <div class="cat-tag">규칙</div>
+          <div class="cat-tag">+ 추가</div>
+        </div>
+        <label class="field-label">업무 메모</label>
+        <textarea class="field-textarea" placeholder="레시피, 순서, 주의사항 등..."></textarea>
+      </div>
+      <button class="save-btn">저장하기</button>
+    </div>
+    <div class="screen-label">4. 새 기록 추가</div>
+    <div class="screen-desc">사진+제목+카테고리+메모</div>
+  </div>
+
+  <!-- ========== 5. 새 알바 추가 ========== -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="brick-cluster yellow size-2" style="top:55px;right:14px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="brick-cluster pink size-3" style="top:240px;left:-8px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="brick-cluster blue size-2" style="top:370px;right:-8px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="brick-cluster green size-2" style="bottom:110px;left:18px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="brick-cluster pink size-2" style="bottom:70px;right:22px;"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      <div class="status-bar"><span>9:41</span><span>📶 100%</span></div>
+      <div class="add-content">
+        <div class="header-bar"><div class="back-btn">←</div></div>
+        <div class="add-title">새 알바 추가</div>
+        <div class="cover-upload">
+          <div class="cover-upload-icon">📷</div>
+          <div style="font-family:'Gowun Batang',serif;font-weight:700;font-size:13px;">대표 사진</div>
+          <div style="font-size:10px;opacity:0.7;">알바 커버 이미지</div>
+        </div>
+        <label class="field-label">알바 이름</label>
+        <input class="field-input" type="text" placeholder="예) 스타벅스">
+        <label class="field-label">시작 날짜</label>
+        <input class="field-input" type="text" placeholder="2024.03.15">
+        <label class="field-label">테마 색상</label>
+        <div class="color-picker">
+          <div class="color-dot selected"></div>
+          <div class="color-dot"></div>
+          <div class="color-dot"></div>
+          <div class="color-dot"></div>
+          <div class="color-dot"></div>
+        </div>
+        <label class="field-label">메모 (선택)</label>
+        <textarea class="field-textarea" placeholder="이 알바 한 줄 소개..."></textarea>
+      </div>
+      <button class="save-btn">알바 추가하기</button>
+    </div>
+    <div class="screen-label">5. 새 알바 추가</div>
+    <div class="screen-desc">알바명+대표사진+테마색</div>
+  </div>
+
+</div>
+
+<script>
+  let selectedSticker = null;
+  let dragData = null;
+
+  function toggleEdit(phoneId, paletteId, hintId) {
+    const phone = document.getElementById(phoneId);
+    const palette = document.getElementById(paletteId);
+    const btn = phone.querySelector('.edit-mode-btn');
+    const hint = document.getElementById(hintId);
+    phone.classList.toggle('edit-mode');
+    palette.classList.toggle('open');
+    if (phone.classList.contains('edit-mode')) {
+      btn.classList.add('active'); btn.innerHTML = '✓ 완료';
+      hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 2500);
+    } else {
+      btn.classList.remove('active'); btn.innerHTML = '✏️ 꾸미기';
+      if (selectedSticker) { selectedSticker.classList.remove('selected'); selectedSticker = null; }
+    }
+  }
+
+  function addSticker(canvasId, type) {
+    const canvas = document.getElementById(canvasId);
+    const s = document.createElement('div');
+    s.classList.add('sticker', 'draggable');
+    if (type === 'window') {
+      s.classList.add('window-illust');
+      s.innerHTML = '<span class="label">창문</span><div class="delete-handle" onclick="delSticker(event,this)">×</div>';
+    } else if (type === 'animal') {
+      s.classList.add('animal-illust');
+      s.innerHTML = '<div class="icon">🐾</div><div class="label">동물</div><div class="delete-handle" onclick="delSticker(event,this)">×</div>';
+    } else {
+      const color = type.replace('brick-', '');
+      s.classList.add('brick-sticker', color);
+      s.innerHTML = '<div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="delete-handle" onclick="delSticker(event,this)">×</div>';
+    }
+    s.style.left = (80 + Math.random() * 80) + 'px';
+    s.style.top = (120 + Math.random() * 80) + 'px';
+    canvas.appendChild(s);
+    attachDrag(s);
+  }
+
+  function delSticker(e, btn) { e.stopPropagation(); btn.parentElement.remove(); selectedSticker = null; }
+
+  function attachDrag(s) {
+    s.addEventListener('mousedown', startDrag);
+    s.addEventListener('touchstart', startDrag, {passive: false});
+    s.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (selectedSticker && selectedSticker !== this) selectedSticker.classList.remove('selected');
+      this.classList.add('selected'); selectedSticker = this;
+    });
+  }
+
+  function startDrag(e) {
+    const phone = this.closest('.phone');
+    if (!phone.classList.contains('edit-mode')) return;
+    e.preventDefault();
+    const touch = e.touches ? e.touches[0] : e;
+    const rect = this.getBoundingClientRect();
+    dragData = { sticker: this, offsetX: touch.clientX - rect.left, offsetY: touch.clientY - rect.top, canvas: this.closest('.canvas-area') };
+    document.addEventListener('mousemove', doDrag);
+    document.addEventListener('touchmove', doDrag, {passive: false});
+    document.addEventListener('mouseup', stopDrag);
+    document.addEventListener('touchend', stopDrag);
+  }
+
+  function doDrag(e) {
+    if (!dragData) return;
+    e.preventDefault();
+    const touch = e.touches ? e.touches[0] : e;
+    const cr = dragData.canvas.getBoundingClientRect();
+    const sr = dragData.sticker.getBoundingClientRect();
+    let x = Math.max(0, Math.min(touch.clientX - cr.left - dragData.offsetX, cr.width - sr.width));
+    let y = Math.max(0, Math.min(touch.clientY - cr.top - dragData.offsetY, cr.height - sr.height));
+    dragData.sticker.style.left = x + 'px';
+    dragData.sticker.style.top = y + 'px';
+  }
+
+  function stopDrag() {
+    dragData = null;
+    document.removeEventListener('mousemove', doDrag);
+    document.removeEventListener('touchmove', doDrag);
+    document.removeEventListener('mouseup', stopDrag);
+    document.removeEventListener('touchend', stopDrag);
+  }
+
+  document.querySelectorAll('.canvas-area').forEach(c => {
+    c.addEventListener('click', function(e) {
+      if (e.target === this || e.target.classList.contains('canvas-content')) {
+        if (selectedSticker) { selectedSticker.classList.remove('selected'); selectedSticker = null; }
+      }
+    });
+  });
+
+  document.querySelectorAll('.sticker.draggable').forEach(s => attachDrag(s));
+</script>
+</body>
+</html>

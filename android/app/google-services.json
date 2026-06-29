@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "372829695925",
+    "project_id": "alba-app-9b3d5",
+    "storage_bucket": "alba-app-9b3d5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:372829695925:android:bacc61ffa4d659fc9bf3fc",
+        "android_client_info": {
+          "package_name": "com.example.alba_memo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-iiwdZ_Jt9XfiNZ_Dr3qatHj4K0tHhXg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
