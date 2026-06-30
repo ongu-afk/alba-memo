@@ -3,87 +3,97 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../constants/sticker_assets.dart';
 import '../../models/sticker_model.dart';
 import '../../providers/sticker_provider.dart';
-import '../../constants/sticker_assets.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import 'sticker_visual.dart';
 
-/// 하단 스티커 팔레트 (열릴 때 슬라이드 업).
-class StickerPalette extends StatelessWidget {
-  const StickerPalette({
+/// 화면 맨 아래에서 올라오는 스티커 팔레트 (showModalBottomSheet 콘텐츠).
+class StickerPaletteSheet extends StatelessWidget {
+  const StickerPaletteSheet({
     super.key,
     required this.screenId,
     required this.canvasSize,
-    required this.bottomInset,
   });
 
   final String screenId;
   final Size canvasSize;
-  final double bottomInset;
 
   static const List<StickerType> _paletteTypes = StickerAssets.paletteTypes;
 
+  /// 팔레트 아이템 박스 크기 (+ 뱃지 여유 포함).
+  static const double _itemSize = 108;
+  static const double _listHeight = 144;
+  static const double _badgeOverflow = 10;
+  static const double _stickerScale = 1.1;
+
   @override
   Widget build(BuildContext context) {
-    final paletteOpen =
-        context.watch<StickerProvider>().isPaletteOpen(screenId);
-
-    return AnimatedPositioned(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-      bottom: paletteOpen ? bottomInset : -(230 + bottomInset),
-      left: 0,
-      right: 0,
-      child: Material(
-        color: AppColors.white,
-        elevation: 12,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        child: Container(
-          decoration: const BoxDecoration(
-            border: Border(
-              top: BorderSide(color: AppColors.navy, width: 3),
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.28,
+      minChildSize: 0.18,
+      maxChildSize: 0.55,
+      builder: (context, scrollController) {
+        return Material(
+          color: AppColors.white,
+          elevation: 16,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          clipBehavior: Clip.none,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.navy, width: 3),
+              ),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.navy.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(4),
+            child: ListView(
+              controller: scrollController,
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.navy.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                '🎨 스티커 추가하기',
-                style: AppTheme.batang(fontSize: 13),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 64,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _paletteTypes.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) {
-                    final type = _paletteTypes[i];
-                    return _PaletteItem(
-                      type: type,
-                      onTap: () => _addSticker(context, type),
-                    );
-                  },
+                const SizedBox(height: 10),
+                Text(
+                  '🎨 스티커 추가하기',
+                  style: AppTheme.batang(fontSize: 13),
+                  textAlign: TextAlign.center,
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.only(top: _badgeOverflow),
+                  child: SizedBox(
+                    height: _listHeight,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      itemCount: _paletteTypes.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 16),
+                      itemBuilder: (context, i) {
+                        final type = _paletteTypes[i];
+                        return _PaletteItem(
+                          type: type,
+                          onTap: () => _addSticker(context, type),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -99,6 +109,7 @@ class StickerPalette extends StatelessWidget {
           type: type,
           x: x,
           y: y,
+          scale: screenId == kHomeScreenId ? 1.5 : 1.0,
         );
   }
 }
@@ -117,8 +128,8 @@ class _PaletteItem extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: 54,
-            height: 54,
+            width: StickerPaletteSheet._itemSize,
+            height: StickerPaletteSheet._itemSize,
             decoration: BoxDecoration(
               color: AppColors.background,
               borderRadius: BorderRadius.circular(12),
@@ -126,7 +137,7 @@ class _PaletteItem extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Transform.scale(
-              scale: 0.55,
+              scale: StickerPaletteSheet._stickerScale,
               child: StickerVisual(type: type),
             ),
           ),
@@ -134,8 +145,8 @@ class _PaletteItem extends StatelessWidget {
             top: -6,
             right: -6,
             child: Container(
-              width: 16,
-              height: 16,
+              width: 20,
+              height: 20,
               decoration: BoxDecoration(
                 color: AppColors.navy,
                 shape: BoxShape.circle,
@@ -146,7 +157,7 @@ class _PaletteItem extends StatelessWidget {
                 '+',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 10,
+                  fontSize: 11,
                   height: 1,
                   fontWeight: FontWeight.bold,
                 ),

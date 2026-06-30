@@ -28,23 +28,14 @@ class StickerAssets {
         return '$_dir/char_rabbit.png';
       case StickerType.charTeal:
         return '$_dir/char_teal.png';
-      case StickerType.brickPink:
-      case StickerType.brickYellow:
-      case StickerType.brickBlue:
-      case StickerType.brickGreen:
-        return '';
     }
   }
 
-  static bool hasAssetImage(StickerType type) => pathFor(type).isNotEmpty;
-
   static Size sizeFor(StickerType type) {
     if (type.isWindow) return const Size(72, 96);
-    if (type.isCharacter) return const Size(64, 64);
-    return const Size(54, 24);
+    return const Size(64, 64);
   }
 
-  /// 팔레트에 표시할 스티커 목록
   static const List<StickerType> paletteTypes = [
     StickerType.windowArch,
     StickerType.windowNavy,
@@ -54,9 +45,5 @@ class StickerAssets {
     StickerType.charOwl,
     StickerType.charRabbit,
     StickerType.charTeal,
-    StickerType.brickPink,
-    StickerType.brickYellow,
-    StickerType.brickBlue,
-    StickerType.brickGreen,
   ];
 }

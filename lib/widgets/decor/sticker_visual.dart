@@ -7,91 +7,88 @@ import '../../theme/app_theme.dart';
 
 /// assets/stickers/files/ 이미지 우선, 없으면 코드로 그린다.
 class StickerVisual extends StatelessWidget {
-  const StickerVisual({super.key, required this.type});
+  const StickerVisual({
+    super.key,
+    required this.type,
+    this.scale = 1.0,
+  });
 
   final StickerType type;
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
     final size = StickerAssets.sizeFor(type);
     final path = StickerAssets.pathFor(type);
 
-    if (path.isNotEmpty) {
-      return Image.asset(
-        path,
-        width: size.width,
-        height: size.height,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (_, __, ___) => _FallbackSticker(type: type),
-      );
-    }
-
-    return _FallbackSticker(type: type);
+    return Image.asset(
+      path,
+      width: size.width * scale,
+      height: size.height * scale,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (_, __, ___) =>
+          _FallbackSticker(type: type, scale: scale),
+    );
   }
 }
 
 class _FallbackSticker extends StatelessWidget {
-  const _FallbackSticker({required this.type});
+  const _FallbackSticker({required this.type, required this.scale});
 
   final StickerType type;
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
-    if (type.isWindow) return const _WindowStickerFallback();
-    if (type.isCharacter) return const _AnimalStickerFallback();
-    return _BrickStickerFallback(colorKey: _brickColorKey(type));
-  }
-
-  String _brickColorKey(StickerType type) {
-    switch (type) {
-      case StickerType.brickYellow:
-        return 'yellow';
-      case StickerType.brickBlue:
-        return 'blue';
-      case StickerType.brickGreen:
-        return 'green';
-      default:
-        return 'pink';
-    }
+    if (type.isWindow) return _WindowStickerFallback(scale: scale);
+    return _AnimalStickerFallback(scale: scale);
   }
 }
 
 class _WindowStickerFallback extends StatelessWidget {
-  const _WindowStickerFallback();
+  const _WindowStickerFallback({required this.scale});
+
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 72,
-      height: 96,
+      width: 72 * scale,
+      height: 96 * scale,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFFF4D5DA), Color(0xFFF8E4E8)],
         ),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(8),
-          bottom: Radius.circular(4),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(8 * scale),
+          bottom: Radius.circular(4 * scale),
         ),
         border: Border.all(color: const Color(0xFFC99BA5), width: 2),
       ),
       alignment: Alignment.center,
       child: Text(
         '창문',
-        style: AppTheme.batang(fontSize: 10, color: const Color(0xFFA87783)),
+        style: AppTheme.batang(
+          fontSize: 10 * scale,
+          color: const Color(0xFFA87783),
+        ),
       ),
     );
   }
 }
 
 class _AnimalStickerFallback extends StatelessWidget {
-  const _AnimalStickerFallback();
+  const _AnimalStickerFallback({required this.scale});
+
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
+    final size = 64 * scale;
     return Container(
-      width: 64,
-      height: 64,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFFD2E8DC), Color(0xFFE2F0E8)],
@@ -102,61 +99,15 @@ class _AnimalStickerFallback extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('🐾', style: TextStyle(fontSize: 18)),
+          Text('🐾', style: TextStyle(fontSize: 18 * scale)),
           Text(
             '동물',
-            style: AppTheme.batang(fontSize: 8, color: const Color(0xFF3E8A7A)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BrickStickerFallback extends StatelessWidget {
-  const _BrickStickerFallback({required this.colorKey});
-
-  final String colorKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.brickColors[colorKey]!;
-    return SizedBox(
-      width: 54,
-      height: 24,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
-              _brick(colors[0]),
-              const SizedBox(width: 2),
-              _brick(colors[1]),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Row(
-              children: [
-                _brick(colors[0]),
-                const SizedBox(width: 2),
-                _brick(colors[1]),
-              ],
+            style: AppTheme.batang(
+              fontSize: 8 * scale,
+              color: const Color(0xFF3E8A7A),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _brick(Color color) {
-    return Container(
-      width: 22,
-      height: 10,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(2),
       ),
     );
   }

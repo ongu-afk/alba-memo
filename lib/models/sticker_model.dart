@@ -12,22 +12,19 @@ enum StickerType {
   charCat,
   charOwl,
   charRabbit,
-  charTeal,
-
-  brickPink,
-  brickYellow,
-  brickBlue,
-  brickGreen;
+  charTeal;
 
   String get dbValue => name;
 
   static StickerType fromDb(String value) {
-    // 예전에 저장된 값 호환
     switch (value) {
       case 'window':
         return StickerType.windowPink;
       case 'animal':
         return StickerType.charCat;
+    }
+    if (value.startsWith('brick')) {
+      return StickerType.windowPink;
     }
     return StickerType.values.firstWhere(
       (e) => e.dbValue == value,
@@ -35,9 +32,7 @@ enum StickerType {
     );
   }
 
-  /// 창문·동물(캐릭터) 스티커 — 감정 일기 대상
-  bool get supportsEmotionDiary =>
-      isWindow || isCharacter;
+  bool get supportsEmotionDiary => isWindow || isCharacter;
 
   bool get isWindow =>
       this == StickerType.window ||
@@ -52,13 +47,6 @@ enum StickerType {
       this == StickerType.charOwl ||
       this == StickerType.charRabbit ||
       this == StickerType.charTeal;
-
-  /// 벽돌 스티커 — 콘텐츠 뒤 레이어
-  bool get isBrick =>
-      this == StickerType.brickPink ||
-      this == StickerType.brickYellow ||
-      this == StickerType.brickBlue ||
-      this == StickerType.brickGreen;
 }
 
 class StickerModel {

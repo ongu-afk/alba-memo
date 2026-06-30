@@ -13,32 +13,27 @@ class StickerProvider extends ChangeNotifier {
   final DatabaseHelper _db = DatabaseHelper.instance;
   static const _uuid = Uuid();
 
-  /// screenId → 스티커 목록
   final Map<String, List<StickerModel>> _stickers = {};
 
-  /// 스티커 팔레트가 열린 화면 id. null 이면 닫힘.
   String? _paletteScreenId;
-  String? _selectedStickerId;
+  String? _deleteTargetId;
 
-  String? get paletteScreenId => _paletteScreenId;
-  String? get selectedStickerId => _selectedStickerId;
+  String? get deleteTargetId => _deleteTargetId;
 
   bool isPaletteOpen(String screenId) => _paletteScreenId == screenId;
 
   List<StickerModel> stickersFor(String screenId) =>
       List.unmodifiable(_stickers[screenId] ?? []);
 
-  /// 꾸미기 버튼 → 팔레트 열기
   void openPalette(String screenId) {
     _paletteScreenId = screenId;
-    _selectedStickerId = null;
+    _deleteTargetId = null;
     notifyListeners();
   }
 
-  /// 화면 빈 곳 탭 → 팔레트 닫기
   void closePalette() {
     _paletteScreenId = null;
-    _selectedStickerId = null;
+    _deleteTargetId = null;
     notifyListeners();
   }
 
@@ -46,14 +41,26 @@ class StickerProvider extends ChangeNotifier {
     if (_paletteScreenId == screenId) closePalette();
   }
 
-  void selectSticker(String? id) {
-    _selectedStickerId = id;
+  void showDeleteFor(String id) {
+    _deleteTargetId = id;
     notifyListeners();
   }
 
+  void clearDeleteTarget() {
+    if (_deleteTargetId != null) {
+      _deleteTargetId = null;
+      notifyListeners();
+    }
+  }
+
   Future<void> loadStickers(String screenId) async {
-    _stickers[screenId] = await _db.getStickers(screenId);
-    notifyListeners();
+    try {
+      _stickers[screenId] = await _db.getStickers(screenId);
+      notifyListeners();
+    } catch (e, st) {
+      debugPrint('[StickerProvider] loadStickers 실패 screenId=$screenId: $e');
+      debugPrint('[StickerProvider] stackTrace: $st');
+    }
   }
 
   Future<void> addSticker({
@@ -61,6 +68,7 @@ class StickerProvider extends ChangeNotifier {
     required StickerType type,
     required double x,
     required double y,
+    double scale = 1.0,
   }) async {
     final sticker = StickerModel(
       id: _uuid.v4(),
@@ -68,10 +76,10 @@ class StickerProvider extends ChangeNotifier {
       type: type,
       x: x,
       y: y,
+      scale: scale,
     );
     await _db.upsertSticker(sticker);
     _stickers[screenId] = [...?_stickers[screenId], sticker];
-    _selectedStickerId = sticker.id;
     notifyListeners();
   }
 
@@ -80,26 +88,26 @@ class StickerProvider extends ChangeNotifier {
     _applyLocalUpdate(updated);
   }
 
-  /// 드래그 중 UI 즉시 반영 (DB 저장은 onScaleEnd에서).
-  void updateStickerLocal(StickerModel updated) {
-    _applyLocalUpdate(updated);
-  }
-
   void _applyLocalUpdate(StickerModel updated) {
     final list = _stickers[updated.screenId];
-    if (list != null) {
-      final idx = list.indexWhere((s) => s.id == updated.id);
-      if (idx != -1) {
-        list[idx] = updated;
-        notifyListeners();
-      }
-    }
+    if (list == null) return;
+
+    final idx = list.indexWhere((s) => s.id == updated.id);
+    if (idx == -1) return;
+
+    final next = List<StickerModel>.from(list);
+    next[idx] = updated;
+    _stickers[updated.screenId] = next;
+    notifyListeners();
   }
 
   Future<void> deleteSticker(String id, String screenId) async {
     await _db.deleteSticker(id);
-    _stickers[screenId]?.removeWhere((s) => s.id == id);
-    if (_selectedStickerId == id) _selectedStickerId = null;
+    final list = _stickers[screenId];
+    if (list != null) {
+      _stickers[screenId] = list.where((s) => s.id != id).toList();
+    }
+    if (_deleteTargetId == id) _deleteTargetId = null;
     notifyListeners();
   }
 }

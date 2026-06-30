@@ -66,15 +66,24 @@ class _EmotionDiarySheetState extends State<_EmotionDiarySheet> {
   Future<void> _pickPhoto() async {
     final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
-      imageQuality: 80,
+      maxWidth: 1280,
+      maxHeight: 1280,
+      imageQuality: 70,
     );
     if (file != null) {
-      setState(() => _photoFile = File(file.path));
+      final picked = File(file.path);
+      debugPrint(
+        '[EmotionDiary] 사진 크기: ${(picked.lengthSync() / 1024).toStringAsFixed(1)} KB',
+      );
+      setState(() => _photoFile = picked);
     }
   }
 
   Future<void> _save() async {
     setState(() => _saving = true);
+    debugPrint('[EmotionDiary] 저장 시작 '
+        'stickerId=${widget.sticker.id}, screenId=${widget.sticker.screenId}, '
+        'emotion=$_selectedEmotion, hasPhoto=${_photoFile != null}');
     try {
       await context.read<MemoryProvider>().saveMemory(
             stickerId: widget.sticker.id,
@@ -82,9 +91,13 @@ class _EmotionDiarySheetState extends State<_EmotionDiarySheet> {
             emotion: _selectedEmotion,
             memo: _memoCtrl.text.trim(),
             photoFile: _photoFile,
+            existing: widget.existing,
           );
+      debugPrint('[EmotionDiary] 저장 성공');
       if (mounted) Navigator.pop(context);
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('[EmotionDiary] 저장 실패: $e');
+      debugPrint('[EmotionDiary] stackTrace: $st');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

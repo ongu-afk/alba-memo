@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
@@ -27,10 +28,15 @@ class AlbaProvider extends ChangeNotifier {
   }
 
   Future<void> loadAlbas() async {
+    debugPrint('[AlbaProvider] loadAlbas 시작');
     _loading = true;
     notifyListeners();
     try {
       _albas = await _db.getAlbas();
+      debugPrint('[AlbaProvider] loadAlbas 완료 count=${_albas.length}');
+    } catch (e, st) {
+      debugPrint('[AlbaProvider] loadAlbas 실패: $e');
+      debugPrint('[AlbaProvider] stackTrace: $st');
     } finally {
       _loading = false;
       notifyListeners();

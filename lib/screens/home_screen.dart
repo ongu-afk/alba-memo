@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +9,7 @@ import '../providers/alba_provider.dart';
 import '../providers/sticker_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/confirm_delete_dialog.dart';
 import '../widgets/decor/decor_mode_layer.dart';
 import 'add_alba_screen.dart';
 import 'alba_detail_screen.dart';
@@ -38,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('[HomeScreen] build');
     return Scaffold(
       body: SafeArea(
         child: DecorModeLayer(
@@ -76,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: _AlbaCard(
                           alba: alba,
                           onTap: () => _openDetail(context, alba),
+                          onLongPress: () => _confirmDeleteAlba(context, alba),
                         ),
                       );
                     },
@@ -166,6 +170,13 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (_) => AlbaDetailScreen(alba: alba)),
     );
   }
+
+  Future<void> _confirmDeleteAlba(BuildContext context, Alba alba) async {
+    final confirmed = await showConfirmDeleteDialog(context);
+    if (!confirmed || !context.mounted) return;
+
+    await context.read<AlbaProvider>().deleteAlba(alba.id);
+  }
 }
 
 class _SearchBox extends StatefulWidget {
@@ -230,10 +241,15 @@ class _SearchBoxState extends State<_SearchBox> {
 }
 
 class _AlbaCard extends StatelessWidget {
-  const _AlbaCard({required this.alba, this.onTap});
+  const _AlbaCard({
+    required this.alba,
+    this.onTap,
+    this.onLongPress,
+  });
 
   final Alba alba;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -242,6 +258,7 @@ class _AlbaCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(

@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../constants/fab_layout.dart';
 import '../../models/sticker_model.dart';
 import '../../providers/memory_provider.dart';
 import '../../providers/sticker_provider.dart';
@@ -8,7 +10,6 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import 'draggable_sticker.dart';
 import 'sticker_palette.dart';
-import 'sticker_visual.dart';
 
 /// 하단 바 높이 (꾸미기 버튼 + FAB 영역).
 const double kBottomBarHeight = 88;
@@ -52,41 +53,44 @@ class _DecorModeLayerState extends State<DecorModeLayer> {
     super.deactivate();
   }
 
-  void _closePaletteOnEmptyTap() {
+  Future<void> _onDecorTap() async {
     final provider = context.read<StickerProvider>();
-    if (provider.isPaletteOpen(widget.screenId)) {
+    if (provider.isPaletteOpen(widget.screenId)) return;
+
+    provider.clearDeleteTarget();
+    provider.openPalette(widget.screenId);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.25),
+      builder: (_) => StickerPaletteSheet(
+        screenId: widget.screenId,
+        canvasSize: _canvasSize,
+      ),
+    );
+
+    if (mounted) {
       provider.closePalette();
-      provider.selectSticker(null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('[DecorModeLayer] build screenId=${widget.screenId}');
     final provider = context.watch<StickerProvider>();
     final paletteOpen = provider.isPaletteOpen(widget.screenId);
-    final allStickers = provider.stickersFor(widget.screenId);
-    final brickStickers =
-        allStickers.where((s) => s.type.isBrick).toList();
-    final foregroundStickers =
-        allStickers.where((s) => !s.type.isBrick).toList();
 
     return Stack(
       children: [
-        // 1. 벽돌 스티커 시각 — 콘텐츠 뒤 (터치 불가)
-        Positioned(
-          top: widget.topOffset,
-          left: 0,
-          right: 0,
-          bottom: kBottomBarHeight,
-          child: IgnorePointer(
-            child: _StickerDisplayLayer(
-              stickers: brickStickers,
-              onSizeChanged: (s) => _canvasSize = s,
-            ),
+        Positioned.fill(
+          child: ColoredBox(
+            color: AppColors.background,
+            child: const SizedBox.expand(),
           ),
         ),
 
-        // 2. 본문 콘텐츠 (전체 화면 — 커버 포함)
         Positioned(
           top: 0,
           left: 0,
@@ -95,50 +99,25 @@ class _DecorModeLayerState extends State<DecorModeLayer> {
           child: widget.child,
         ),
 
-        // 3. 창문/동물 스티커 — 콘텐츠 위
+        // 스티커 레이어 — 항상 드래그/삭제 가능, 빈 영역은 터치 통과
         Positioned(
           top: widget.topOffset,
           left: 0,
           right: 0,
           bottom: kBottomBarHeight,
           child: _InteractiveStickerLayer(
-            stickers: foregroundStickers,
-            paletteOpen: paletteOpen,
-            onEmptyTap: _closePaletteOnEmptyTap,
+            screenId: widget.screenId,
             onSizeChanged: (s) => _canvasSize = s,
           ),
         ),
 
-        // 4. 벽돌 스티커 드래그 — 투명 히트 영역 (콘텐츠 위)
-        Positioned(
-          top: widget.topOffset,
-          left: 0,
-          right: 0,
-          bottom: kBottomBarHeight,
-          child: _InteractiveStickerLayer(
-            stickers: brickStickers,
-            paletteOpen: paletteOpen,
-            hideVisual: true,
-            onEmptyTap: _closePaletteOnEmptyTap,
-            onSizeChanged: (s) => _canvasSize = s,
-          ),
-        ),
-
-        // 5. 스티커 팔레트
-        StickerPalette(
-          screenId: widget.screenId,
-          canvasSize: _canvasSize,
-          bottomInset: kBottomBarHeight,
-        ),
-
-        // 6. 하단 바
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
           child: _BottomBar(
             paletteOpen: paletteOpen,
-            onDecorTap: () => provider.openPalette(widget.screenId),
+            onDecorTap: _onDecorTap,
             onFabTap: widget.onFabTap,
             fabTooltip: widget.fabTooltip,
           ),
@@ -148,88 +127,79 @@ class _DecorModeLayerState extends State<DecorModeLayer> {
   }
 }
 
-/// 읽기 전용 스티커 표시 (벽돌 뒤 레이어).
-class _StickerDisplayLayer extends StatelessWidget {
-  const _StickerDisplayLayer({
-    required this.stickers,
+class _InteractiveStickerLayer extends StatefulWidget {
+  const _InteractiveStickerLayer({
+    required this.screenId,
     required this.onSizeChanged,
   });
 
-  final List<StickerModel> stickers;
+  final String screenId;
   final ValueChanged<Size> onSizeChanged;
 
   @override
+  State<_InteractiveStickerLayer> createState() =>
+      _InteractiveStickerLayerState();
+}
+
+class _InteractiveStickerLayerState extends State<_InteractiveStickerLayer> {
+  List<StickerModel> _stickers = [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncFromProvider();
+  }
+
+  void _syncFromProvider() {
+    final fromProvider =
+        context.read<StickerProvider>().stickersFor(widget.screenId);
+    _stickers = List<StickerModel>.from(fromProvider);
+  }
+
+  Future<void> _deleteSticker(String id) async {
+    await context
+        .read<StickerProvider>()
+        .deleteSticker(id, widget.screenId);
+    if (!mounted) return;
+    setState(() {
+      _stickers.removeWhere((s) => s.id == id);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final fromProvider =
+        context.watch<StickerProvider>().stickersFor(widget.screenId);
+    if (_stickers.length != fromProvider.length ||
+        !_sameStickerIds(_stickers, fromProvider)) {
+      _stickers = List<StickerModel>.from(fromProvider);
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        onSizeChanged(Size(constraints.maxWidth, constraints.maxHeight));
+        final canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
+        widget.onSizeChanged(canvasSize);
         return Stack(
           clipBehavior: Clip.none,
-          children: stickers.map((s) {
-            return Positioned(
-              left: s.x,
-              top: s.y,
-              child: Transform.rotate(
-                angle: s.rotation,
-                child: Transform.scale(
-                  scale: s.scale,
-                  alignment: Alignment.topLeft,
-                  child: StickerVisual(type: s.type),
-                ),
-              ),
-            );
-          }).toList(),
+          children: _stickers.map(
+            (s) => DraggableSticker(
+              key: ValueKey(s.id),
+              sticker: s,
+              canvasSize: canvasSize,
+              onDelete: () => _deleteSticker(s.id),
+            ),
+          ).toList(),
         );
       },
     );
   }
-}
 
-/// 드래그 가능 스티커 레이어.
-class _InteractiveStickerLayer extends StatelessWidget {
-  const _InteractiveStickerLayer({
-    required this.stickers,
-    required this.paletteOpen,
-    required this.onEmptyTap,
-    required this.onSizeChanged,
-    this.hideVisual = false,
-  });
-
-  final List<StickerModel> stickers;
-  final bool paletteOpen;
-  final VoidCallback onEmptyTap;
-  final ValueChanged<Size> onSizeChanged;
-  final bool hideVisual;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
-        onSizeChanged(canvasSize);
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (paletteOpen)
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: onEmptyTap,
-                ),
-              ),
-            ...stickers.map(
-              (s) => DraggableSticker(
-                key: ValueKey('${hideVisual ? 'hit' : 'fg'}_${s.id}'),
-                sticker: s,
-                canvasSize: canvasSize,
-                paletteOpen: paletteOpen,
-                hideVisual: hideVisual,
-              ),
-            ),
-          ],
-        );
-      },
-    );
+  bool _sameStickerIds(List<StickerModel> a, List<StickerModel> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id) return false;
+    }
+    return true;
   }
 }
 
@@ -249,7 +219,8 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 8, 22, 22),
+      color: AppColors.background,
+      padding: kScreenFabPadding,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.end,

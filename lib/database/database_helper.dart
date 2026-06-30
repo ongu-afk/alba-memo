@@ -117,6 +117,8 @@ class DatabaseHelper {
 
   Future<void> deleteAlba(String id) async {
     final db = await database;
+    await db.delete('records', where: 'alba_id = ?', whereArgs: [id]);
+    await db.delete('stickers', where: 'screen_id = ?', whereArgs: [id]);
     await db.delete('albas', where: 'id = ?', whereArgs: [id]);
   }
 
@@ -184,7 +186,7 @@ class DatabaseHelper {
     final db = await database;
     final rows = await db.query(
       'stickers',
-      where: 'screen_id = ?',
+      where: "screen_id = ? AND type NOT LIKE 'brick%'",
       whereArgs: [screenId],
     );
     return rows.map(StickerModel.fromMap).toList();

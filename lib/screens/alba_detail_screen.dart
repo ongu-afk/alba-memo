@@ -1,14 +1,19 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../models/alba.dart';
 import '../models/record.dart';
+import '../providers/alba_provider.dart';
 import '../providers/record_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../utils/photo_picker_utils.dart';
+import '../widgets/confirm_delete_dialog.dart';
 import '../widgets/decor/decor_mode_layer.dart';
+import '../widgets/photo_pick_tile.dart';
 import 'add_record_screen.dart';
 import 'record_detail_screen.dart';
 
@@ -25,16 +30,44 @@ class _AlbaDetailScreenState extends State<AlbaDetailScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
 
   static const List<String> _categories = ['전체', '음료', '청소', '규칙'];
+  static const double _kHeaderHeight = 280;
+
+  String? _coverPath;
 
   @override
   void initState() {
     super.initState();
+    _coverPath = widget.alba.coverPhoto;
+    print('[AlbaDetailScreen] initState cover=${widget.alba.coverPhoto}');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final p = context.read<RecordProvider>();
       p.setCategory('전체');
       p.setSearchQuery('');
       p.loadRecords(widget.alba.id);
     });
+  }
+
+  void _showCoverPicker() {
+    showPhotoSourcePickerSheet(
+      context,
+      logTag: 'AlbaDetailCover',
+      onSourceSelected: _pickCover,
+    );
+  }
+
+  Future<void> _pickCover(ImageSource source) async {
+    final path = await pickAndSaveImage(
+      source: source,
+      storageSubDir: 'covers',
+      logTag: 'AlbaDetailCover',
+    );
+    if (path == null || !mounted) return;
+
+    setState(() => _coverPath = path);
+    if (!mounted) return;
+    await context.read<AlbaProvider>().updateAlba(
+          widget.alba.copyWith(coverPhoto: path),
+        );
   }
 
   @override
@@ -46,8 +79,7 @@ class _AlbaDetailScreenState extends State<AlbaDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.of(context).padding.top;
-    const coverHeight = 210.0;
-    final contentTop = topInset + coverHeight;
+    final contentTop = topInset + _kHeaderHeight;
 
     return Scaffold(
       body: DecorModeLayer(
@@ -57,7 +89,7 @@ class _AlbaDetailScreenState extends State<AlbaDetailScreen> {
         onFabTap: () => _openAddRecord(context),
         child: CustomScrollView(
           slivers: [
-            _buildCoverSliver(),
+            SliverToBoxAdapter(child: _buildHeader()),
             SliverToBoxAdapter(child: _buildContent()),
           ],
         ),
@@ -65,110 +97,90 @@ class _AlbaDetailScreenState extends State<AlbaDetailScreen> {
     );
   }
 
-  // ── 커버 이미지 슬리버
-  SliverAppBar _buildCoverSliver() {
-    return SliverAppBar(
-      expandedHeight: 210,
-      pinned: false,
-      stretch: true,
-      backgroundColor: AppColors.background,
-      leading: Padding(
-        padding: const EdgeInsets.only(left: 12),
-        child: _CircleBtn(
-          icon: Icons.arrow_back,
-          onTap: () => Navigator.pop(context),
-        ),
-      ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: _CircleBtn(icon: Icons.more_horiz, onTap: () {}),
-        ),
-      ],
-      flexibleSpace: FlexibleSpaceBar(
-        stretchModes: const [StretchMode.zoomBackground],
-        background: Stack(
-          fit: StackFit.expand,
-          children: [
-            // 커버 사진 or 플레이스홀더
-            widget.alba.coverPhoto != null
-                ? Image.file(
-                    File(widget.alba.coverPhoto!),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => _coverPlaceholder(),
-                  )
-                : _coverPlaceholder(),
-            // 하단 그라데이션 오버레이
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                height: 80,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.85),
-                      Colors.transparent,
-                    ],
-                  ),
+  /// 테마색 단색 헤더 + 원형 대표 사진 + 알바 이름
+  Widget _buildHeader() {
+    final topInset = MediaQuery.of(context).padding.top;
+
+    return ColoredBox(
+      color: widget.alba.color,
+      child: Padding(
+        padding: EdgeInsets.only(top: topInset),
+        child: SizedBox(
+          height: _kHeaderHeight,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildCircularCover(),
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(
+                        widget.alba.name,
+                        style: AppTheme.batang(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            // 알바 이름 + 메타
-            Positioned(
-              bottom: 14,
-              left: 16,
-              right: 16,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.alba.name,
-                    style: AppTheme.batang(fontSize: 24),
-                  ),
-                  Text(
-                    '${widget.alba.startDateShort} 현재 · 기록 ${widget.alba.recordCount}개',
-                    style: AppTheme.dodum(
-                      fontSize: 11,
-                      color: AppColors.navy.withValues(alpha: 0.9),
-                    ),
-                  ),
-                ],
+              Positioned(
+                top: 8,
+                left: 12,
+                child: _CircleBtn(
+                  icon: Icons.arrow_back,
+                  onTap: () => Navigator.pop(context),
+                ),
               ),
-            ),
-          ],
+              Positioned(
+                top: 8,
+                right: 12,
+                child: _CircleBtn(icon: Icons.more_horiz, onTap: () {}),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _coverPlaceholder() {
+  Widget _buildCircularCover() {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF4D5DA), Color(0xFFFFE5A0)],
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Text('📷', style: TextStyle(fontSize: 36)),
-          const SizedBox(height: 6),
-          Text('알바 대표 사진', style: AppTheme.batang(fontSize: 12)),
-          const SizedBox(height: 2),
-          Text(
-            '탭하여 변경',
-            style: AppTheme.dodum(
-              fontSize: 10,
-              color: AppColors.navy.withValues(alpha: 0.55),
-            ),
+      width: 150,
+      height: 150,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
+      ),
+      child: PhotoPickTile(
+        height: 150,
+        borderRadius: 75,
+        logTag: 'AlbaDetailCover',
+        imagePath: _coverPath,
+        onTap: _showCoverPicker,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.surface, width: 4),
+          color: Colors.white.withValues(alpha: 0.25),
+        ),
+        placeholder: const Center(
+          child: Text('📷', style: TextStyle(fontSize: 40)),
+        ),
       ),
     );
   }
@@ -305,6 +317,7 @@ class _AlbaDetailScreenState extends State<AlbaDetailScreen> {
         final grad = gradients[i % gradients.length];
         return GestureDetector(
           onTap: () => _openRecordDetail(context, record),
+          onLongPress: () => _confirmDeleteRecord(context, record),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
             child: Stack(
@@ -405,6 +418,16 @@ class _AlbaDetailScreenState extends State<AlbaDetailScreen> {
       context,
       MaterialPageRoute(builder: (_) => RecordDetailScreen(record: record)),
     );
+  }
+
+  Future<void> _confirmDeleteRecord(BuildContext context, Record record) async {
+    final confirmed = await showConfirmDeleteDialog(context);
+    if (!confirmed || !context.mounted) return;
+
+    await context.read<RecordProvider>().deleteRecord(
+          record.id,
+          widget.alba.id,
+        );
   }
 }
 

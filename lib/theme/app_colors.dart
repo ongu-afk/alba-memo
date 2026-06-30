@@ -56,12 +56,4 @@ class AppColors {
   static Color onColor(Color background) {
     return background == navy ? AppColors.background : navy;
   }
-
-  /// 벽돌 스티커 색상 (밝은 톤 / 어두운 톤 번갈아 표시)
-  static const Map<String, List<Color>> brickColors = <String, List<Color>>{
-    'pink': <Color>[Color(0xFFF8E4E8), Color(0xFFF4D5DA)],
-    'blue': <Color>[Color(0xFFE5EBF6), Color(0xFFD6DFF0)],
-    'yellow': <Color>[Color(0xFFFCF1D0), Color(0xFFF8E8B8)],
-    'green': <Color>[Color(0xFFE2F0E8), Color(0xFFD2E8DC)],
-  };
 }
